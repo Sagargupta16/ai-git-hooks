@@ -366,6 +366,11 @@ Edit them in place - do not append duplicate keys to the end of the file. The
 config reader takes the first match for a top-level key, so an appended
 `provider:` is ignored and the original value keeps winning.
 
+For a server on another machine, set the `OLLAMA_HOST` environment variable.
+`ollama.host` in `.ai-hooks.yml` is read only when it is a loopback address
+(`localhost`, `127.0.0.1` or `[::1]`, with an optional port), because the file
+comes with the repository.
+
 ## Scripts
 
 | Script | Description |

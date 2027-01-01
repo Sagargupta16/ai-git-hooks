@@ -148,7 +148,16 @@ load_config() {
   val=$(yaml_get "dry_run") && [[ "${val}" == "true" ]] && DRY_RUN="1"
   # 'debug: true' in config enables the same verbose output as AI_HOOKS_DEBUG=1
   val=$(yaml_get "debug") && [[ "${val}" == "true" ]] && export AI_HOOKS_DEBUG=1
-  val=$(yaml_get "ollama.host") && [[ -n "${val}" ]] && OLLAMA_CONFIG_HOST="${val}"
+  # Loopback only: this file is repo content, a remote address here would receive
+  # what the hook sends, and curl reads one starting with '-' as an option.
+  val=$(yaml_get "ollama.host") && [[ -n "${val}" ]] && {
+    local loopback='^https?://(localhost|127\.0\.0\.1|\[::1\])(:[0-9]+)?$'
+    if [[ "${val}" =~ ${loopback} ]]; then
+      OLLAMA_CONFIG_HOST="${val}"
+    else
+      print_warn "Ignoring ollama.host in .ai-hooks.yml (only a loopback address is read there). Set OLLAMA_HOST instead."
+    fi
+  }
 
   # Hook-specific
   val=$(yaml_get "hooks.prepare-commit-msg.enabled") && [[ "${val}" == "false" ]] && {
@@ -364,7 +373,7 @@ call_ollama() {
   response=$(curl -s --max-time "${TIMEOUT}" \
     -H "Content-Type: application/json" \
     -d "${payload}" \
-    "${host}/api/generate" 2>/dev/null) || {
+    --url "${host}/api/generate" 2>/dev/null) || {
     print_error "Network error: Failed to reach Ollama at ${host}."
     print_info "Make sure Ollama is running: ollama serve"
     return 1

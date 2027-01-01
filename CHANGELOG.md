@@ -5,7 +5,8 @@
 - Read `max_files`, `max_diff_lines` and `max_length` from `.ai-hooks.yml` as digits only. Update your installed hooks
 - Fix the pre-push scan passing a forced push that replaced a remote commit the clone had not fetched, without scanning it
 - Fix the pre-push scan passing a push with a very long list of changed files without scanning it (seen under Git Bash on Windows)
-- The installer now moves an existing hook aside instead of copying it, so a symlinked hook's target is not overwritten, and a second install no longer replaces an earlier `.backup`
+- The installer now moves an existing hook aside instead of copying it and removes a symlink before it writes a hook, so a symlinked hook's target is not overwritten, and a second install no longer replaces an earlier `.backup`
+- `ollama.host` in `.ai-hooks.yml` is read only when it is `http://` or `https://` on `localhost`, `127.0.0.1` or `[::1]`, with an optional port and nothing after it. A remote Ollama host in the config file is now ignored and has to come from the `OLLAMA_HOST` environment variable. Before, a repository's own config could send the staged diff to another server, or make `curl` read options from a file in the repository and write files such as a git hook. Update your installed hooks
 - README: say that a secret in the staged diff is sent to the provider, because the secret scan runs at push
 
 ## [1.2.3] - 2026-11-26
