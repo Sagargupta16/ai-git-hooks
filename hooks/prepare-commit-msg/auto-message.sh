@@ -157,7 +157,7 @@ load_config() {
   }
   val=$(yaml_get "hooks.prepare-commit-msg.style") && [[ -n "${val}" ]] && STYLE="${val}"
   val=$(yaml_get "hooks.prepare-commit-msg.ticket_prefix") && [[ -n "${val}" ]] && TICKET_PREFIX="${val}"
-  val=$(yaml_get "hooks.prepare-commit-msg.max_length") && [[ -n "${val}" ]] && MAX_LENGTH="${val}"
+  val=$(yaml_get "hooks.prepare-commit-msg.max_length") && val="${val%%[!0-9]*}" && [[ -n "${val}" ]] && MAX_LENGTH="${val}"
   val=$(yaml_get "hooks.prepare-commit-msg.custom_prompt") && [[ -n "${val}" ]] && CUSTOM_PROMPT="${val}"
 
   if [[ -z "${MODEL}" ]]; then

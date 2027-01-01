@@ -148,7 +148,7 @@ load_config() {
     exit 0
   }
   val=$(yaml_get "hooks.commit-msg.convention") && [[ -n "${val}" ]] && CONVENTION="${val}"
-  val=$(yaml_get "hooks.commit-msg.max_length") && [[ -n "${val}" ]] && MAX_LENGTH="${val}"
+  val=$(yaml_get "hooks.commit-msg.max_length") && val="${val%%[!0-9]*}" && [[ -n "${val}" ]] && MAX_LENGTH="${val}"
   val=$(yaml_get "hooks.commit-msg.suggest_fix") && [[ -n "${val}" ]] && SUGGEST_FIX="${val}"
 
   # Load allowed types

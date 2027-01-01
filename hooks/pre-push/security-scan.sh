@@ -453,9 +453,12 @@ scan_secrets_in_range() {
   # finding say where the secret is; grepping the raw diff only gave the
   # position inside the diff text, which points at nothing the user can open.
   local added_lines
-  added_lines=$(git -c core.quotePath=false diff --no-color --no-ext-diff -U0 \
-    --src-prefix=a/ --dst-prefix=b/ "${range}" -- "${scan_paths[@]}" 2>/dev/null \
-    | added_lines_with_location || true)
+  # 50 paths per git call: one command line for a long file list is over the
+  # Windows limit, and the failed diff read as "nothing to scan".
+  added_lines=$(for ((i = 0; i < ${#scan_paths[@]}; i += 50)); do
+    git -c core.quotePath=false diff --no-color --no-ext-diff -U0 \
+      --src-prefix=a/ --dst-prefix=b/ "${range}" -- "${scan_paths[@]:i:50}" 2>/dev/null
+  done | added_lines_with_location || true)
 
   if [[ -z "${added_lines}" ]]; then
     print_debug "No diff content to scan."
@@ -669,7 +672,9 @@ main() {
       continue
     fi
 
-    if [[ "${remote_sha}" == "${zero_sha}" ]]; then
+    # A forced push can replace a remote commit this clone never fetched, and a
+    # range starting there cannot be diffed, so treat it like a new branch.
+    if [[ "${remote_sha}" == "${zero_sha}" ]] || ! git cat-file -e "${remote_sha}^{commit}" 2>/dev/null; then
       # New branch - scan all commits not on any remote branch
       local commit_list
       commit_list=$(git log --oneline "${local_sha}" --not --remotes 2>/dev/null || true)

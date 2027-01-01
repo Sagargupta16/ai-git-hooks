@@ -183,14 +183,15 @@ load_config() {
   val=$(yaml_get "debug") && [[ "${val}" == "true" ]] && export AI_HOOKS_DEBUG=1
   val=$(yaml_get "ollama.host") && [[ -n "${val}" ]] && OLLAMA_CONFIG_HOST="${val}"
 
-  # Hook-specific settings
+  # Hook-specific settings. Numbers are cut to their leading digits: bash runs a
+  # $(...) found in a value it compares arithmetically, and this file is repo content.
   val=$(yaml_get "hooks.pre-commit.enabled") && [[ "${val}" == "false" ]] && {
     print_info "Pre-commit hook is disabled in config. Skipping."
     exit 0
   }
   val=$(yaml_get "hooks.pre-commit.severity") && [[ -n "${val}" ]] && SEVERITY="${val}"
-  val=$(yaml_get "hooks.pre-commit.max_files") && [[ -n "${val}" ]] && MAX_FILES="${val}"
-  val=$(yaml_get "hooks.pre-commit.max_diff_lines") && [[ -n "${val}" ]] && MAX_DIFF_LINES="${val}"
+  val=$(yaml_get "hooks.pre-commit.max_files") && val="${val%%[!0-9]*}" && [[ -n "${val}" ]] && MAX_FILES="${val}"
+  val=$(yaml_get "hooks.pre-commit.max_diff_lines") && val="${val%%[!0-9]*}" && [[ -n "${val}" ]] && MAX_DIFF_LINES="${val}"
   val=$(yaml_get "hooks.pre-commit.custom_prompt") && [[ -n "${val}" ]] && CUSTOM_PROMPT="${val}"
 
   # Load ignore patterns

@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.2.4] - 2027-01-01
+
+- Read `max_files`, `max_diff_lines` and `max_length` from `.ai-hooks.yml` as digits only. Update your installed hooks
+- Fix the pre-push scan passing a forced push that replaced a remote commit the clone had not fetched, without scanning it
+- Fix the pre-push scan passing a push with a very long list of changed files without scanning it (seen under Git Bash on Windows)
+- The installer now moves an existing hook aside instead of copying it, so a symlinked hook's target is not overwritten, and a second install no longer replaces an earlier `.backup`
+- README: say that a secret in the staged diff is sent to the provider, because the secret scan runs at push
+
 ## [1.2.3] - 2026-11-26
 
 - Speed up the pre-push large-file check on big pushes. It started one `git cat-file -s` process per changed file and now gets every size from one `git cat-file --batch-check` call. On a 400-file first push under Git Bash for Windows the size lookup went from 18.3 s to 0.3 s and the whole dry-run scan from about 30 s to 6 to 8 s. The warnings and counts are the same: a deleted file is still skipped, a path with no blob behind it (a submodule, a name git has to quote) still counts as 0 bytes, and a name with spaces is still sized

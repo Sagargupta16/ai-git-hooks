@@ -337,6 +337,10 @@ skip the message generator.
 runs at all: once it does run, the request carries `git diff --cached` for every
 staged file, ignored ones included.
 
+The secret scan runs at push time, so it does not stand between your diff and the
+provider: a key or password you stage is sent with the review and message requests.
+Unstage it first, or use Ollama so the diff stays on your machine.
+
 ## Supported AI Providers
 
 | Provider | Cost | Speed | Privacy | Setup |
