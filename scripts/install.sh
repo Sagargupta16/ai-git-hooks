@@ -117,6 +117,24 @@ validate_target() {
 
 # --- Installation ---
 
+# Move the user's hook aside. mv, not cp: a symlinked hook would otherwise be
+# written through into its target. An older backup is kept under its own name.
+backup_hook() {
+  local hook="${HOOKS_DIR}/$1"
+  if [[ -f "${hook}.backup" ]]; then
+    mv "${hook}.backup" "${hook}.backup.$(date +%Y%m%d%H%M%S)"
+  fi
+  mv "${hook}" "${hook}.backup"
+  print_warn "Backed up existing $1 hook to $1.backup"
+}
+
+# cp writes through a symlink, and one to our own hook is not moved aside above.
+unlink_symlink() {
+  if [[ -L "${HOOKS_DIR}/$1" ]]; then
+    rm "${HOOKS_DIR}/$1"
+  fi
+}
+
 install_hooks() {
   print_step "3. Installing hooks..."
 
@@ -130,10 +148,10 @@ install_hooks() {
       if grep -q "AI Code Review" "${HOOKS_DIR}/pre-commit" 2>/dev/null; then
         print_info "Updating existing AI pre-commit hook."
       else
-        cp "${HOOKS_DIR}/pre-commit" "${HOOKS_DIR}/pre-commit.backup"
-        print_warn "Backed up existing pre-commit hook to pre-commit.backup"
+        backup_hook pre-commit
       fi
     fi
+    unlink_symlink pre-commit
     cp "${SOURCE_DIR}/hooks/pre-commit/ai-review.sh" "${HOOKS_DIR}/pre-commit"
     chmod +x "${HOOKS_DIR}/pre-commit"
     print_pass "Installed: pre-commit (AI Code Review)"
@@ -146,10 +164,10 @@ install_hooks() {
       if grep -q "Commit Message Generator" "${HOOKS_DIR}/prepare-commit-msg" 2>/dev/null; then
         print_info "Updating existing AI prepare-commit-msg hook."
       else
-        cp "${HOOKS_DIR}/prepare-commit-msg" "${HOOKS_DIR}/prepare-commit-msg.backup"
-        print_warn "Backed up existing prepare-commit-msg hook to prepare-commit-msg.backup"
+        backup_hook prepare-commit-msg
       fi
     fi
+    unlink_symlink prepare-commit-msg
     cp "${SOURCE_DIR}/hooks/prepare-commit-msg/auto-message.sh" "${HOOKS_DIR}/prepare-commit-msg"
     chmod +x "${HOOKS_DIR}/prepare-commit-msg"
     print_pass "Installed: prepare-commit-msg (Auto Message)"
@@ -162,10 +180,10 @@ install_hooks() {
       if grep -q "Commit Message Validator" "${HOOKS_DIR}/commit-msg" 2>/dev/null; then
         print_info "Updating existing AI commit-msg hook."
       else
-        cp "${HOOKS_DIR}/commit-msg" "${HOOKS_DIR}/commit-msg.backup"
-        print_warn "Backed up existing commit-msg hook to commit-msg.backup"
+        backup_hook commit-msg
       fi
     fi
+    unlink_symlink commit-msg
     cp "${SOURCE_DIR}/hooks/commit-msg/validate.sh" "${HOOKS_DIR}/commit-msg"
     chmod +x "${HOOKS_DIR}/commit-msg"
     print_pass "Installed: commit-msg (Validator)"
@@ -178,10 +196,10 @@ install_hooks() {
       if grep -q "Pre-Push Security Scan" "${HOOKS_DIR}/pre-push" 2>/dev/null; then
         print_info "Updating existing AI pre-push hook."
       else
-        cp "${HOOKS_DIR}/pre-push" "${HOOKS_DIR}/pre-push.backup"
-        print_warn "Backed up existing pre-push hook to pre-push.backup"
+        backup_hook pre-push
       fi
     fi
+    unlink_symlink pre-push
     cp "${SOURCE_DIR}/hooks/pre-push/security-scan.sh" "${HOOKS_DIR}/pre-push"
     chmod +x "${HOOKS_DIR}/pre-push"
     print_pass "Installed: pre-push (Security Scan)"

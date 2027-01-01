@@ -30,7 +30,9 @@ timeout: 30
 # --- Ollama-specific settings ---
 ollama:
   # Host URL for the Ollama server.
-  # The OLLAMA_HOST environment variable overrides this if both are set.
+  # Only a loopback address is read here (localhost, 127.0.0.1 or [::1], with an
+  # optional port and nothing after it). For a remote server, set the
+  # OLLAMA_HOST environment variable, which also overrides this.
   host: "http://localhost:11434"
 
 # ============================================================================
@@ -156,7 +158,9 @@ hooks:
     # Scan for hardcoded secrets (API keys, tokens, passwords).
     scan_secrets: true
 
-    # Run dependency audit (npm audit / pip audit) before push.
+    # Run dependency audit (npm audit / pip audit) before push. npm asks the
+    # registry from your own npm config; the audit is skipped with a warning
+    # when the project's .npmrc sets another one.
     scan_dependencies: true
 
     # Maximum allowed file size. Files larger than this trigger a warning.

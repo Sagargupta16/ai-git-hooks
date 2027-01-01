@@ -453,9 +453,12 @@ scan_secrets_in_range() {
   # finding say where the secret is; grepping the raw diff only gave the
   # position inside the diff text, which points at nothing the user can open.
   local added_lines
-  added_lines=$(git -c core.quotePath=false diff --no-color --no-ext-diff -U0 \
-    --src-prefix=a/ --dst-prefix=b/ "${range}" -- "${scan_paths[@]}" 2>/dev/null \
-    | added_lines_with_location || true)
+  # 50 paths per git call: one command line for a long file list is over the
+  # Windows limit, and the failed diff read as "nothing to scan".
+  added_lines=$(for ((i = 0; i < ${#scan_paths[@]}; i += 50)); do
+    git -c core.quotePath=false diff --no-color --no-ext-diff -U0 \
+      --src-prefix=a/ --dst-prefix=b/ "${range}" -- "${scan_paths[@]:i:50}" 2>/dev/null
+  done | added_lines_with_location || true)
 
   if [[ -z "${added_lines}" ]]; then
     print_debug "No diff content to scan."
@@ -560,14 +563,43 @@ scan_dependencies() {
 
   local found_issues=0
 
+  # Both tools run in a temp folder. Inside the repo, npm reads the repo's
+  # .npmrc, whose registry or proxy line can send ${ANY_VARIABLE} to any host,
+  # and 'python -m pip' runs a pip folder committed there.
+  local audit_dir
+  audit_dir=$(mktemp -d 2>/dev/null || mktemp -d -t 'ai-hooks-audit') || {
+    print_warn "No temp folder. Skipping the dependency audit."
+    return
+  }
+
   # npm audit
   if [[ -f "${REPO_ROOT}/package.json" ]] && command -v npm &>/dev/null; then
-    print_debug "Running npm audit..."
+    local npm_output=""
+    # Asking the public registry about a private registry's packages would
+    # publish their names.
+    if grep -iE '^[[:space:]]*["'\'']?(@[^=]*:)?registry["'\'']?[[:space:]]*=' "${REPO_ROOT}/.npmrc" 2>/dev/null \
+        | grep -qvE '=[[:space:]]*["'\'']?https://registry\.npmjs\.org/?["'\'']?[[:space:]]*$'; then
+      print_warn "npm audit skipped: the project's .npmrc sets its own registry."
+      echo -e "  ${DIM}If you trust that registry, run 'npm audit' yourself.${RESET}"
+      echo ""
+      ((WARNING_COUNT++)) || true
+      found_issues=1
+    else
+      print_debug "Running npm audit..."
+      local lock_file
+      for lock_file in package.json package-lock.json npm-shrinkwrap.json; do
+        cp "${REPO_ROOT}/${lock_file}" "${audit_dir}/" 2>/dev/null || true
+      done
+      npm_output=$(cd "${audit_dir}" && npm audit --json --prefix . 2>/dev/null) || true
+    fi
 
-    local npm_output
-    npm_output=$(cd "${REPO_ROOT}" && npm audit --json 2>/dev/null) || true
-
-    if [[ -n "${npm_output}" ]]; then
+    if [[ "${found_issues}" -eq 0 ]] && ! jq -e '.metadata.vulnerabilities' <<< "${npm_output}" &>/dev/null; then
+      # no package-lock.json, or the registry did not answer
+      print_warn "npm audit gave no result, so the npm packages were not checked."
+      echo ""
+      ((WARNING_COUNT++)) || true
+      found_issues=1
+    elif [[ -n "${npm_output}" ]]; then
       local critical_count high_count
       critical_count=$(echo "${npm_output}" | jq -r '.metadata.vulnerabilities.critical // 0' 2>/dev/null || echo "0")
       high_count=$(echo "${npm_output}" | jq -r '.metadata.vulnerabilities.high // 0' 2>/dev/null || echo "0")
@@ -596,11 +628,16 @@ scan_dependencies() {
       print_debug "Running pip-audit..."
 
       local pip_output
-      pip_output=$(cd "${REPO_ROOT}" && pip-audit --format=json 2>/dev/null) || true
+      pip_output=$(cd "${audit_dir}" && pip-audit --format=json 2>/dev/null) || true
 
-      if [[ -n "${pip_output}" ]]; then
+      if ! jq -e '.dependencies' <<< "${pip_output}" &>/dev/null; then
+        print_warn "pip-audit gave no result, so the Python packages were not checked."
+        echo ""
+        ((WARNING_COUNT++)) || true
+        found_issues=1
+      else
         local vuln_count
-        vuln_count=$(echo "${pip_output}" | jq -r 'length // 0' 2>/dev/null || echo "0")
+        vuln_count=$(echo "${pip_output}" | jq -r '[.dependencies[].vulns[]?] | length' 2>/dev/null || echo "0")
 
         if [[ "${vuln_count}" -gt 0 ]]; then
           print_warn "pip-audit: ${vuln_count} vulnerabilities found"
@@ -614,6 +651,8 @@ scan_dependencies() {
       print_debug "pip-audit not installed. Skipping Python dependency scan."
     fi
   fi
+
+  rm -rf "${audit_dir}"
 
   if [[ "${found_issues}" -eq 0 ]]; then
     print_pass "No dependency vulnerabilities found."
@@ -669,7 +708,9 @@ main() {
       continue
     fi
 
-    if [[ "${remote_sha}" == "${zero_sha}" ]]; then
+    # A forced push can replace a remote commit this clone never fetched, and a
+    # range starting there cannot be diffed, so treat it like a new branch.
+    if [[ "${remote_sha}" == "${zero_sha}" ]] || ! git cat-file -e "${remote_sha}^{commit}" 2>/dev/null; then
       # New branch - scan all commits not on any remote branch
       local commit_list
       commit_list=$(git log --oneline "${local_sha}" --not --remotes 2>/dev/null || true)

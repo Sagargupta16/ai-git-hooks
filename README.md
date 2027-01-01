@@ -70,7 +70,7 @@ Design decisions worth knowing:
   `commit-msg` enforces, and the validator accepts that prefix, so the two
   default-enabled hooks never reject each other's output.
 - **Every provider call is optional in CI.** `AI_HOOKS_DRY_RUN=1` replaces each
-  call with a fixed response, so the 69-case suite in `scripts/test.sh` runs on
+  call with a fixed response, so the 74-case suite in `scripts/test.sh` runs on
   ubuntu and macOS with no API key. `AI_HOOKS_MOCK_RESPONSE` swaps in a
   provider reply, which is how the suite tests the review parser on findings.
 
@@ -337,6 +337,10 @@ skip the message generator.
 runs at all: once it does run, the request carries `git diff --cached` for every
 staged file, ignored ones included.
 
+The secret scan runs at push time, so it does not stand between your diff and the
+provider: a key or password you stage is sent with the review and message requests.
+Unstage it first, or use Ollama so the diff stays on your machine.
+
 ## Supported AI Providers
 
 | Provider | Cost | Speed | Privacy | Setup |
@@ -361,6 +365,11 @@ model: llama3.1
 Edit them in place - do not append duplicate keys to the end of the file. The
 config reader takes the first match for a top-level key, so an appended
 `provider:` is ignored and the original value keeps winning.
+
+For a server on another machine, set the `OLLAMA_HOST` environment variable.
+`ollama.host` in `.ai-hooks.yml` is read only when it is a loopback address
+(`localhost`, `127.0.0.1` or `[::1]`, with an optional port), because the file
+comes with the repository.
 
 ## Scripts
 

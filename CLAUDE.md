@@ -36,4 +36,4 @@ CI also runs the tests on macOS, an install and uninstall round trip, and `scrip
 ## Rules here
 
 - `hooks.pre-push.ignore` ships empty: a default entry would silently shrink the secret scan for every user.
-- Provider keys come from environment variables only (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`), never from config files or examples. The Ollama host is not a secret: `OLLAMA_HOST` wins over `ollama.host` in the config.
+- Provider keys come from environment variables only (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`), never from config files or examples. The Ollama host is not a secret: `OLLAMA_HOST` wins over `ollama.host` in the config, and the config value is read only when it is a loopback address.

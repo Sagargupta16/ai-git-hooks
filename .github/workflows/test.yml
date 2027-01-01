@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install ShellCheck
         run: sudo apt-get update && sudo apt-get install -y shellcheck
@@ -38,7 +38,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install dependencies
         run: |
@@ -72,7 +72,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install jq
         run: sudo apt-get update && sudo apt-get install -y jq
@@ -108,10 +108,10 @@ jobs:
 
       - name: Verify hooks removed
         run: |
-          ! test -f /tmp/test-project/.git/hooks/pre-commit
-          ! test -f /tmp/test-project/.git/hooks/prepare-commit-msg
-          ! test -f /tmp/test-project/.git/hooks/commit-msg
-          ! test -f /tmp/test-project/.git/hooks/pre-push
+          test ! -f /tmp/test-project/.git/hooks/pre-commit
+          test ! -f /tmp/test-project/.git/hooks/prepare-commit-msg
+          test ! -f /tmp/test-project/.git/hooks/commit-msg
+          test ! -f /tmp/test-project/.git/hooks/pre-push
           echo "All hooks removed successfully"
 
       - name: Validate the pre-commit framework manifest

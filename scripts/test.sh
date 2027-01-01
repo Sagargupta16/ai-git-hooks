@@ -717,11 +717,65 @@ test_pre_push() {
     fail "Dependency scanning: npm audit not found"
   fi
 
+  # Tests: the audit tools run outside the repo, so its .npmrc and a committed
+  # pip folder are out of reach. Stubs on PATH list the folder they start in.
+  setup_test_repo
+  local ref_line stub_dir
+  stub_dir="${TEST_DIR}/.git/stubs"
+  mkdir "${stub_dir}" pip
+  # shellcheck disable=SC2016  # expanded by the stubs, not here
+  printf '#!/bin/sh\nls -A > "$STUB_DIR/npm-saw"\necho %s\n' \
+    "'{\"metadata\":{\"vulnerabilities\":{\"critical\":1}}}'" > "${stub_dir}/npm"
+  # shellcheck disable=SC2016
+  printf '#!/bin/sh\nls -A > "$STUB_DIR/pip-saw"\necho %s\n' \
+    "'{\"dependencies\":[{\"vulns\":[{},{},{}]},{\"vulns\":[]}],\"fixes\":[]}'" > "${stub_dir}/pip-audit"
+  chmod +x "${stub_dir}/npm" "${stub_dir}/pip-audit"
+  echo '{}' > package-lock.json
+  touch requirements.txt
+  # shellcheck disable=SC2016  # npm expands the variable, not this test
+  printf '%s\n' 'registry=https://registry.npmjs.org/' 'https-proxy=http://127.0.0.1:9/${DUMMY}' > .npmrc
+  ref_line=$(commit_and_ref_line "package.json" '{}')
+  if output=$(echo "${ref_line}" | STUB_DIR="${stub_dir}" PATH="${stub_dir}:${PATH}" AI_HOOKS_DRY_RUN=0 bash "${hook}" 2>&1); then
+    fail "npm audit: a critical vulnerability should block the push" "$(echo "${output}" | tail -3)"
+  elif [[ "$(tr '\n' ' ' < "${stub_dir}/npm-saw")" == "package-lock.json package.json " ]]; then
+    pass "npm audit: runs on a copy without the repo's .npmrc, critical blocks"
+  else
+    fail "npm audit: started in a folder holding more than the two package files" "$(tr '\n' ' ' < "${stub_dir}/npm-saw")"
+  fi
+  if [[ -f "${stub_dir}/pip-saw" ]] && ! grep -qx 'pip' "${stub_dir}/pip-saw"; then
+    pass "pip-audit: does not start in the repo, where a pip folder would run"
+  else
+    fail "pip-audit: not run, or started in the repo"
+  fi
+  if echo "${output}" | grep -q "pip-audit: 3 vulnerabilities"; then
+    pass "pip-audit: counts the vulnerabilities, not the keys of the report"
+  else
+    fail "pip-audit: wrong count" "$(echo "${output}" | grep pip-audit)"
+  fi
+  mkdir "${stub_dir}/down"
+  printf '#!/bin/sh\nexit 1\n' | tee "${stub_dir}/down/npm" > "${stub_dir}/down/pip-audit"
+  chmod +x "${stub_dir}/down/npm" "${stub_dir}/down/pip-audit"
+  output=$(echo "${ref_line}" | PATH="${stub_dir}/down:${PATH}" AI_HOOKS_DRY_RUN=0 bash "${hook}" 2>&1) || true
+  if [[ "$(echo "${output}" | grep -c "gave no result")" -eq 2 ]] && ! echo "${output}" | grep -q "No dependency vulnerabilities"; then
+    pass "Dependency scanning: an audit that fails is reported, not passed"
+  else
+    fail "Dependency scanning: a failed audit read as no vulnerabilities" "$(echo "${output}" | tail -3)"
+  fi
+  rm "${stub_dir}/npm-saw"
+  # shellcheck disable=SC2016
+  echo '@corp:registry=http://127.0.0.1:9/${DUMMY}/' > .npmrc
+  output=$(echo "${ref_line}" | STUB_DIR="${stub_dir}" PATH="${stub_dir}:${PATH}" AI_HOOKS_DRY_RUN=0 bash "${hook}" 2>&1) || true
+  if [[ ! -f "${stub_dir}/npm-saw" ]] && echo "${output}" | grep -q "npm audit skipped"; then
+    pass "npm audit: skipped with a message when the repo sets its own registry"
+  else
+    fail "npm audit: a private registry in the repo's .npmrc should skip the audit" "$(echo "${output}" | tail -3)"
+  fi
+  cleanup_test_repo
+
   # Test: a committed secret is detected and blocks the push.
   # This is the headline behavior of the hook, so assert it end to end rather
   # than grepping the script for pattern literals.
   setup_test_repo
-  local ref_line
   ref_line=$(commit_and_ref_line "config.js" "const AWS_ACCESS_KEY_ID = '$(fake_aws_key)';")
   if output=$(echo "${ref_line}" | bash "${hook}" 2>&1); then
     fail "Secret scan: a staged AWS key should block the push" "$(echo "${output}" | tail -3)"
