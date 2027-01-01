@@ -16,24 +16,24 @@ groups:
 
 nodes:
   commit: { shape: terminator, label: git commit }
-  review: { shape: process, label: Review staged diff, note: pre-commit, evidence: "hooks/pre-commit/ai-review.sh:548#main" }
-  findings: { shape: decision, label: Blocking finding?, evidence: "hooks/pre-commit/ai-review.sh:519#SEVERITY" }
-  commit-blocked: { shape: terminator, label: Commit blocked, evidence: "hooks/pre-commit/ai-review.sh:522#Commit blocked" }
+  review: { shape: process, label: Review staged diff, note: pre-commit, evidence: "hooks/pre-commit/ai-review.sh:557#main" }
+  findings: { shape: decision, label: Blocking finding?, evidence: "hooks/pre-commit/ai-review.sh:528#SEVERITY" }
+  commit-blocked: { shape: terminator, label: Commit blocked, evidence: "hooks/pre-commit/ai-review.sh:531#Commit blocked" }
   message: { shape: process, label: Write commit message, note: "prepare-commit-msg, skipped on -m", evidence: "hooks/prepare-commit-msg/auto-message.sh:65#COMMIT_SOURCE" }
-  validate: { shape: process, label: Validate message, note: "commit-msg, rule-based", evidence: "hooks/commit-msg/validate.sh:414#main" }
-  valid: { shape: decision, label: Message valid?, evidence: "hooks/commit-msg/validate.sh:450#valid" }
-  rejected: { shape: terminator, label: Message rejected, evidence: "hooks/commit-msg/validate.sh:484#exit 1" }
+  validate: { shape: process, label: Validate message, note: "commit-msg, rule-based", evidence: "hooks/commit-msg/validate.sh:423#main" }
+  valid: { shape: decision, label: Message valid?, evidence: "hooks/commit-msg/validate.sh:459#valid" }
+  rejected: { shape: terminator, label: Message rejected, evidence: "hooks/commit-msg/validate.sh:493#exit 1" }
   create: { shape: process, label: Create the commit, note: git }
   push: { shape: manual, label: Run git push }
   secrets: { shape: process, label: Scan for secrets, note: "pre-push, 40 regex patterns", evidence: "hooks/pre-push/security-scan.sh:411#scan_secrets_in_range" }
   sizes: { shape: process, label: Check file sizes, note: "over 5 MB warns", evidence: "hooks/pre-push/security-scan.sh:511#scan_large_files" }
   audit: { shape: process, label: Audit dependencies, note: "npm audit, pip-audit", evidence: "hooks/pre-push/security-scan.sh:556#scan_dependencies" }
-  critical: { shape: decision, label: Critical finding?, evidence: "hooks/pre-push/security-scan.sh:738#CRITICAL_COUNT" }
-  pushed: { shape: terminator, label: Push proceeds, evidence: "hooks/pre-push/security-scan.sh:750#exit 0" }
-  push-blocked: { shape: terminator, label: Push blocked, evidence: "hooks/pre-push/security-scan.sh:741#exit 1" }
-  claude: { icon: logos:claude-icon, label: Claude, note: api.anthropic.com, in: provider, evidence: "hooks/pre-commit/ai-review.sh:309#api.anthropic.com" }
-  openai: { icon: logos:openai-icon, label: OpenAI, note: api.openai.com, in: provider, evidence: "hooks/pre-commit/ai-review.sh:374#api.openai.com" }
-  ollama: { icon: si:ollama, label: Ollama, note: "localhost:11434", in: provider, evidence: "hooks/pre-commit/ai-review.sh:390#call_ollama" }
+  critical: { shape: decision, label: Critical finding?, evidence: "hooks/pre-push/security-scan.sh:774#CRITICAL_COUNT" }
+  pushed: { shape: terminator, label: Push proceeds, evidence: "hooks/pre-push/security-scan.sh:786#exit 0" }
+  push-blocked: { shape: terminator, label: Push blocked, evidence: "hooks/pre-push/security-scan.sh:777#exit 1" }
+  claude: { icon: logos:claude-icon, label: Claude, note: api.anthropic.com, in: provider, evidence: "hooks/pre-commit/ai-review.sh:318#api.anthropic.com" }
+  openai: { icon: logos:openai-icon, label: OpenAI, note: api.openai.com, in: provider, evidence: "hooks/pre-commit/ai-review.sh:383#api.openai.com" }
+  ollama: { icon: si:ollama, label: Ollama, note: "localhost:11434", in: provider, evidence: "hooks/pre-commit/ai-review.sh:399#call_ollama" }
 
 edges:
   - commit -> review -> findings

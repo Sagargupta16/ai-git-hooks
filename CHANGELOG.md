@@ -7,6 +7,8 @@
 - Fix the pre-push scan passing a push with a very long list of changed files without scanning it (seen under Git Bash on Windows)
 - The installer now moves an existing hook aside instead of copying it and removes a symlink before it writes a hook, so a symlinked hook's target is not overwritten, and a second install no longer replaces an earlier `.backup`
 - `ollama.host` in `.ai-hooks.yml` is read only when it is `http://` or `https://` on `localhost`, `127.0.0.1` or `[::1]`, with an optional port and nothing after it. A remote Ollama host in the config file is now ignored and has to come from the `OLLAMA_HOST` environment variable. Before, a repository's own config could send the staged diff to another server, or make `curl` read options from a file in the repository and write files such as a git hook. Update your installed hooks
+- `npm audit` and `pip-audit` in the pre-push scan now run in a temp folder, on a copy of `package.json` and the lockfile. Before, a repository's own `.npmrc` could send the value of any environment variable to a server it named on every push, and a `pip` folder committed to the repository ran as code. npm now asks only the registry in your own npm config, and a project whose `.npmrc` sets another registry gets a warning that the audit was skipped. Update your installed hooks
+- An audit that gives no result (no lockfile, no connection) is now a warning. Before, the scan said "No dependency vulnerabilities found". `pip-audit` findings are counted; before, the scan always said 2
 - README: say that a secret in the staged diff is sent to the provider, because the secret scan runs at push
 
 ## [1.2.3] - 2026-11-26

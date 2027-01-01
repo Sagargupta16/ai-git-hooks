@@ -70,7 +70,7 @@ Design decisions worth knowing:
   `commit-msg` enforces, and the validator accepts that prefix, so the two
   default-enabled hooks never reject each other's output.
 - **Every provider call is optional in CI.** `AI_HOOKS_DRY_RUN=1` replaces each
-  call with a fixed response, so the 69-case suite in `scripts/test.sh` runs on
+  call with a fixed response, so the 74-case suite in `scripts/test.sh` runs on
   ubuntu and macOS with no API key. `AI_HOOKS_MOCK_RESPONSE` swaps in a
   provider reply, which is how the suite tests the review parser on findings.
 

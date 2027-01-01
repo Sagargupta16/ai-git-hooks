@@ -158,7 +158,9 @@ hooks:
     # Scan for hardcoded secrets (API keys, tokens, passwords).
     scan_secrets: true
 
-    # Run dependency audit (npm audit / pip audit) before push.
+    # Run dependency audit (npm audit / pip audit) before push. npm asks the
+    # registry from your own npm config; the audit is skipped with a warning
+    # when the project's .npmrc sets another one.
     scan_dependencies: true
 
     # Maximum allowed file size. Files larger than this trigger a warning.
